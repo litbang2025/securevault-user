@@ -13,7 +13,6 @@ ITER = 200000
 # =========================
 
 def derive_key(password, salt):
-
     return PBKDF2(password, salt, dkLen=32, count=ITER)
 
 
@@ -26,13 +25,10 @@ def decrypt(blob, password):
     blob = json.loads(blob.decode())
 
     salt = base64.b64decode(blob["salt"])
-
     key = derive_key(password.encode(), salt)
 
     nonce = base64.b64decode(blob["nonce"])
-
     tag = base64.b64decode(blob["tag"])
-
     ciphertext = base64.b64decode(blob["ciphertext"])
 
     cipher = AES.new(key, AES.MODE_GCM, nonce=nonce)
@@ -41,26 +37,60 @@ def decrypt(blob, password):
 
 
 # =========================
-# MOBILE UI STYLE
+# PAGE CONFIG
 # =========================
 
 st.set_page_config(
     page_title="SecureVault Unlock",
+    page_icon="🔐",
     layout="centered"
 )
+
+
+# =========================
+# STYLE
+# =========================
 
 st.markdown("""
 <style>
 
 body{
-background:#f8fafc;
+background:#f1f5f9;
+}
+
+.title{
+font-size:34px;
+font-weight:700;
+text-align:center;
+color:#0f172a;
+}
+
+.subtitle{
+text-align:center;
+color:#475569;
+margin-bottom:30px;
 }
 
 .card{
 background:white;
-padding:30px;
+padding:35px;
 border-radius:20px;
-box-shadow:0 10px 40px rgba(0,0,0,0.15);
+box-shadow:0 15px 40px rgba(0,0,0,0.12);
+}
+
+.footer{
+text-align:center;
+color:#94a3b8;
+font-size:13px;
+margin-top:40px;
+}
+
+.security{
+background:#f8fafc;
+padding:15px;
+border-radius:10px;
+margin-top:20px;
+font-size:14px;
 }
 
 button{
@@ -75,37 +105,99 @@ border-radius:12px;
 
 
 # =========================
-# UI
+# HEADER
 # =========================
 
-st.title("🔓 Secure File Unlock")
+st.markdown('<div class="title">🔐 SecureVault Unlock</div>', unsafe_allow_html=True)
+
+st.markdown(
+    '<div class="subtitle">Secure File Decryption Tool</div>',
+    unsafe_allow_html=True
+)
+
+st.info(
+"""
+Use this tool to open encrypted files provided through the **SecureVault Document Protection Service**.
+"""
+)
+
+
+# =========================
+# MAIN CARD
+# =========================
 
 st.markdown('<div class="card">', unsafe_allow_html=True)
 
-file = st.file_uploader("Upload Encrypted File (.enc)")
+st.subheader("Upload Encrypted File")
 
-password = st.text_input("Password", type="password")
+file = st.file_uploader(
+    "Select encrypted file (.enc)",
+    type=["enc"]
+)
 
-if st.button("Unlock File") and file and password:
+password = st.text_input(
+    "Enter Password",
+    type="password"
+)
 
-    try:
+if st.button("🔓 Unlock File"):
 
-        data = decrypt(file.read(), password)
+    if not file or not password:
+        st.warning("Please upload file and enter password")
 
-        st.success("✅ File unlocked successfully")
+    else:
+        try:
 
-        st.download_button(
+            data = decrypt(file.read(), password)
 
-            "Download File",
+            st.success("File decrypted successfully")
 
-            data,
+            st.download_button(
+                "Download Original File",
+                data,
+                file_name=file.name.replace(".enc","")
+            )
 
-            file_name=file.name.replace(".enc","")
+        except:
+            st.error("Invalid password or corrupted file")
 
-        )
 
-    except:
+# =========================
+# SECURITY NOTE
+# =========================
 
-        st.error("❌ Invalid password or corrupted file")
+st.markdown(
+"""
+<div class="security">
 
-st.markdown("</div>", unsafe_allow_html=True)
+🔒 <b>Security Notice</b>
+
+This file is protected using strong encryption.  
+Only users with the correct password can access the file.
+
+If you lose the password, the file cannot be recovered.
+
+</div>
+""",
+unsafe_allow_html=True
+)
+
+st.markdown('</div>', unsafe_allow_html=True)
+
+
+# =========================
+# FOOTER
+# =========================
+
+st.markdown(
+"""
+<div class="footer">
+
+SecureVault Encryption System  
+Developed by <b>dapur.lab development</b>  
+Authorized Engineer : Abu Asy
+
+</div>
+""",
+unsafe_allow_html=True
+)
